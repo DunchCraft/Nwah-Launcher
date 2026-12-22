@@ -1,0 +1,113 @@
+{
+  "collectiveName": "NWAH LAUNCHER",
+  "collectiveTagline": "GAMES \u2022 COMMUNITY \u2022 DEV",
+  "games": [
+    {
+      "id": "crypt-of-shadows",
+      "title": "CRYPT OF SHADOWS",
+      "genre": "DUNGEON RPG",
+      "heroSubtitle": "DARK ATMOSPHERIC DUNGEON RPG \u2022 NWAH COLLECTIVE SELECTION",
+      "seasonLabel": "SEASON OF THE HOLLOW",
+      "promoBadge": "EXPLORE THE DEPTHS \u2022 EXPANSION NOW LIVE",
+      "author": "RPG Lead",
+      "repo": "",
+      "branch": "main",
+      "delivery": "github-release",
+      "assetKeyword": ".zip",
+      "launchType": "executable",
+      "executable": "CryptOfShadows.exe",
+      "webUrl": "",
+      "estimatedSize": "1.8 GB",
+      "fallbackVersion": "1.4.2",
+      "coverImage": "./assets/crypt.jpg",
+      "heroImage": "./assets/crypt.jpg",
+      "overview": "Descend into procedurally shifting catacombs lit by astral violet and emerald torchlight. Features free tactical movement rulers, enemy sight cones, twelve base classes with level-10 ascensions, and reactive Dungeon Master encounters.",
+      "defaultPatchNotes": "### v1.4.2 \u2014 Season of the Hollow\n- Overhauled 3D movement distance rulers and patrolling enemy sight cones.\n- Added procedural Act 1 catacomb rooms and dual violet-emerald torch lighting.\n- Improved turn initiative transitions and action/bonus-action HUD clarity.",
+      "achievements": [
+        {
+          "title": "Unseen Blade",
+          "desc": "Clear Floor 1 without entering an enemy patrol sight cone.",
+          "unlocked": true
+        },
+        {
+          "title": "Ascended Bloodline",
+          "desc": "Reach Level 10 and unlock a hybrid ascension class.",
+          "unlocked": true
+        },
+        {
+          "title": "Warden of the Hollow",
+          "desc": "Defeat the Act 1 Catacomb Boss with a full party.",
+          "unlocked": false
+        }
+      ]
+    },
+    {
+      "id": "kinetic-strike",
+      "title": "KINETIC STRIKE",
+      "genre": "PLATFORM FIGHTER",
+      "heroSubtitle": "HIGH-VELOCITY ARENA BRAWLER \u2022 NWAH COLLECTIVE SELECTION",
+      "seasonLabel": "ARENA PROTOTYPE",
+      "promoBadge": "4-PLAYER FREE-FOR-ALL \u2022 FRAME DATA OVERHAUL",
+      "author": "Fighter Lead",
+      "repo": "",
+      "branch": "main",
+      "delivery": "github-release",
+      "assetKeyword": ".zip",
+      "launchType": "executable",
+      "executable": "KineticStrike.exe",
+      "webUrl": "",
+      "estimatedSize": "840 MB",
+      "fallbackVersion": "0.8.5",
+      "coverImage": "./assets/kinetic.jpg",
+      "heroImage": "./assets/kinetic.jpg",
+      "overview": "Fast, expressive platform fighting built around crisp knockback vectors, directional air-dodges, modular character rigs, and stage hazards. Tuned for chaotic 4-player friend lobbies and competitive 1v1 sets.",
+      "defaultPatchNotes": "### v0.8.5 \u2014 Knockback & Hitstop Pass\n- Tuned knockback scaling curves above 110% damage for cleaner stocks.\n- Added 4-frame hitstop freeze and directional clash sparks on sweet-spot aerials.\n- Tightened input buffer window from 9 frames to 6 frames.",
+      "achievements": [
+        {
+          "title": "Meteor Spike",
+          "desc": "Land a downward aerial spike off-stage to close a stock.",
+          "unlocked": true
+        },
+        {
+          "title": "Clean Stock",
+          "desc": "Take an opponent's stock while staying at 0% damage.",
+          "unlocked": false
+        }
+      ]
+    },
+    {
+      "id": "nexus-tactics",
+      "title": "NEXUS TACTICS",
+      "genre": "TACTICAL MOBA",
+      "heroSubtitle": "COMPETITIVE TOP-DOWN ARENA \u2022 NWAH COLLECTIVE SELECTION",
+      "seasonLabel": "PRE-SEASON ALPHA",
+      "promoBadge": "COMPACT ARENA & LANE MODES \u2022 20-MIN MATCHES",
+      "author": "MOBA Lead",
+      "repo": "",
+      "branch": "main",
+      "delivery": "github-release",
+      "assetKeyword": ".zip",
+      "launchType": "executable",
+      "executable": "NexusTactics.exe",
+      "webUrl": "",
+      "estimatedSize": "1.2 GB",
+      "fallbackVersion": "0.5.1",
+      "coverImage": "./assets/nexus.jpg",
+      "heroImage": "./assets/nexus.jpg",
+      "overview": "Streamlined, high-clarity top-down tactical MOBA distilled down to crisp skillshots, objective control, and explosive 20-minute matches with in-match talent evolutions instead of bloated item trees.",
+      "defaultPatchNotes": "### v0.5.1 \u2014 Objective & Turret Tuning\n- Adjusted outer turret aggro priority and early-game shield plating.\n- Reworked river shrine capture to grant cooldown haste and team vision pulses.\n- Smoothed unit pathfinding around diagonal arena walls.",
+      "achievements": [
+        {
+          "title": "First Blood",
+          "desc": "Score the opening takedown before the 90-second mark.",
+          "unlocked": true
+        },
+        {
+          "title": "Clutch Core",
+          "desc": "Win a match with your own Nexus below 10% health.",
+          "unlocked": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+node_modules/
+dist/
+original-source.zip
+*.log
+.env*
+*.pfx

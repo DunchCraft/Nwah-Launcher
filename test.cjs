@@ -1,0 +1,29 @@
+const fs=require('fs'),path=require('path'),assert=require('assert'),s=fs.readFileSync('main.js','utf8');
+eval(s.slice(s.indexOf('function swap'),s.indexOf("handle('game:installOrUpdate")));
+const d=fs.mkdtempSync('swap-test-');
+process.chdir(d);
+try{
+ fs.mkdirSync('live/Saves',{recursive:true});
+ fs.writeFileSync('live/Saves/a','ok');
+ fs.mkdirSync('next');
+ const rename=fs.renameSync;
+ fs.renameSync=(a,b)=>{if(a==='next')throw Error('locked');rename(a,b)};
+ assert.throws(()=>swap('next','live','bak/old'),/locked/);
+ fs.renameSync=rename;
+ assert(fs.existsSync('live/Saves/a'));
+ swap('next','live','bak/old');
+ assert(fs.existsSync('live/Saves/a'));
+}finally{process.chdir('..');fs.rmSync(d,{recursive:true})}
+
+const http=require('http'),loadSettings=()=>({isolate:true}),activeLocalServers=new Map();
+eval(s.slice(s.indexOf('const MIME_TYPES'),s.indexOf("ipcMain.on('window:minimize")));
+(async()=>{
+ const root=fs.mkdtempSync(path.resolve('web-test-'));
+ fs.writeFileSync(path.join(root,'demo.wasm.br'),'test');
+ const {server,baseUrl}=await startLocalWebServer(root);
+ try{
+ const r=await fetch(baseUrl+'/demo.wasm.br',{method:'HEAD'});
+ assert.equal(r.headers.get('content-type'),'application/wasm');
+ assert.equal(r.headers.get('content-encoding'),'br');
+ }finally{server.close();fs.rmSync(root,{recursive:true})}
+})();

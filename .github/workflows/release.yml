@@ -1,0 +1,39 @@
+name: Release
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - shell: pwsh
+        run: |
+          $version = node -p "require('./package.json').version"
+          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw 'Version mismatch' }
+          node configure.cjs $env:GITHUB_REPOSITORY_OWNER
+      - run: npm run dist
+      - name: Verify and publish Windows installer
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $exe = "dist/Nwah-Launcher-Setup-$($tag.Substring(1)).exe"
+          $assets = @($exe, "$exe.blockmap", 'dist/latest.yml')
+          foreach ($file in $assets) {
+            if ((Get-Item -LiteralPath $file -ErrorAction Stop).Length -eq 0) { throw "Empty file $file" }
+          }
+          $hash = [Convert]::ToBase64String([Convert]::FromHexString((Get-FileHash $exe -Algorithm SHA512).Hash))
+          if (!(Select-String -Path dist/latest.yml -SimpleMatch "sha512: $hash" -Quiet)) { throw 'Installer checksum mismatch' }
+          gh release create $tag @assets --verify-tag --title "Nwah Launcher $tag" --generate-notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

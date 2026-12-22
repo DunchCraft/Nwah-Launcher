@@ -1,0 +1,50 @@
+{
+  "name": "nwah-launcher",
+  "version": "1.0.0",
+  "description": "Nwah Launcher desktop game launcher with decentralized per-game GitHub auto-updates.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "node icon.cjs && electron-builder --win nsis --x64 --publish never",
+    "test": "node --check main.js && node --check preload.js && node --check src/renderer.js && node test.cjs"
+  },
+  "build": {
+    "appId": "gg.nwah.launcher",
+    "productName": "Nwah Launcher",
+    "files": [
+      "main.js",
+      "preload.js",
+      "games-manifest.json",
+      "src/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico",
+      "artifactName": "Nwah-Launcher-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "differentialPackage": true
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "DunchCraft",
+        "repo": "Nwah-Launcher",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-log": "^5.4.4",
+    "electron-updater": "^6.8.11",
+    "extract-zip": "^2.0.1"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "productName": "Nwah Launcher",
+  "author": "Nwah Collective"
+}
