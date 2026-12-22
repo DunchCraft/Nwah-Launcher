@@ -1,6 +1,6 @@
 {
   "name": "nwah-launcher",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Nwah Launcher desktop game launcher with decentralized per-game GitHub auto-updates.",
   "main": "main.js",
   "scripts": {
@@ -46,5 +46,6 @@
     "electron-builder": "^25.1.8"
   },
   "productName": "Nwah Launcher",
-  "author": "Nwah Collective"
+  "author": "Nwah Collective",
+  "nwahOwner": "DunchCraft"
 }

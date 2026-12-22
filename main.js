@@ -30,7 +30,7 @@ function getSettingsPath() {
 }
 
 function defaultManifest(){
- const owner=require('./package.json').build?.publish?.[0]?.owner || process.env.NWAH_OWNER;
+ const owner=require('./package.json').nwahOwner || process.env.NWAH_OWNER;
  return owner && owner!=='UNCONFIGURED'?'https://raw.githubusercontent.com/'+owner+'/Nwah-Launcher/main/games-manifest.json':'';
 }
 function getDefaultSettings() {
@@ -89,7 +89,8 @@ function createMainWindow() {
 app.whenReady().then(() => {
   if(!fs.existsSync(getSettingsPath())) saveSettings({});
   createMainWindow();
-  if(app.isPackaged && defaultManifest()){
+  if(app.isPackaged){
+    log.info('Starting Nwah Launcher',app.getVersion());
     const {autoUpdater}=require('electron-updater');
     autoUpdater.logger=log;
     let ready=false;

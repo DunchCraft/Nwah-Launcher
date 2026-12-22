@@ -23,6 +23,8 @@ jobs:
           if ("v$version" -ne $env:GITHUB_REF_NAME) { throw 'Version mismatch' }
           node configure.cjs $env:GITHUB_REPOSITORY_OWNER
       - run: npm run dist
+      - name: Check publisher metadata in packaged launcher
+        run: node verify-package.cjs
       - name: Verify and publish Windows installer
         shell: pwsh
         run: |
