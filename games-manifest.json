@@ -31,6 +31,18 @@
       "branch": "main",
       "assetName": "AnthroBrawl-Windows.zip",
       "assetKeyword": "AnthroBrawl-Windows.zip"
+    },
+    {
+      "id": "aetherfall-the-living-codex",
+      "title": "Aetherfall: The Living Codex",
+      "genre": "Tactical RPG",
+      "repo": "DunchCraft/Dunch-RPG-Dungeon",
+      "delivery": "github-release",
+      "launchType": "auto",
+      "executable": "Aetherfall.exe",
+      "branch": "main",
+      "assetName": "Aetherfall-Windows.zip",
+      "assetKeyword": "Aetherfall-Windows.zip"
     }
   ]
 }
