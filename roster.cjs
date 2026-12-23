@@ -6,6 +6,7 @@ function validateRoster(manifest) {
         || ['constructor','prototype','con','prn','aux','nul'].includes(game.id)
         || typeof game.title !== 'string' || !game.title.trim()
         || !/^[\w-]+\/[\w.-]+$/.test(game.repo || '')
+        || (game.artSubpath != null && (typeof game.artSubpath !== 'string' || game.artSubpath.split('/').includes('..')))
         || (game.releaseTag && (!game.assetName || game.delivery === 'branch-zip'))) {
       throw Error('Invalid or duplicate game entry: ' + game?.id);
     }

@@ -4,6 +4,10 @@
 
 Open the launcher, select **Slamway**, then choose **Install**. Once the Windows ZIP is unpacked, choose **Launch**. Use **Sync** to check for games and updates. The launcher also refreshes the library on startup and keeps the last valid list for offline use. Previously added manual slots are hidden. Their folders stay on disk.
 
+## For game developers
+
+[Read the game format guide](game-template/README.md) or [download the starter ZIP](https://raw.githubusercontent.com/DunchCraft/Nwah-Launcher/main/Nwah-Game-Template.zip). Replace the sample sidebar image, hero image and game details in `.launcher/`. Commit that folder on your game branch. Publish a playable ZIP to Releases, then send the maintainer the details from the guide.
+
 ## Add a game to the shared library
 
 Maintainers manage [games-manifest.json](https://github.com/DunchCraft/Nwah-Launcher/edit/main/games-manifest.json) on main. Players receive the list without a new launcher release once GitHub refreshes its cache. Only include trusted games. Installation of source projects can execute npm scripts.

@@ -582,7 +582,7 @@ handle('manifest:load', async () => {
     } catch {}
     manifest ||= validateRoster(require('./games-manifest.json'));
   }
-  return {...manifest,offline,settings,games:manifest.games.map(g=>({...g,...cachedArt(g)}))};
+  return {...manifest,offline,settings,games:manifest.games.map(g=>({...g,cachedPage:cachedArt(g)}))};
 });
 
 async function checkBranchCommitBuild(repoSlug, requestedBranch, subpath, settings, localMeta, game) {
@@ -644,50 +644,18 @@ function artDir(game){
  getGameInstallDir(loadSettings(),game.id);
  return path.join(app.getPath('userData'),'ArtCache',game.id);
 }
-function cachedArt(game){
- try{
-  const dir=artDir(game), meta=JSON.parse(fs.readFileSync(path.join(dir,'art-meta.json')));
-  if(meta.source!==JSON.stringify([game.repo,game.branch,game.subpath]))return {};
-  const page=meta.page;
-  for(const key of ['coverImage','heroImage']){
-   const file=meta[key];
-   if(file)page[key]='data:image/'+file.split('.').pop()+';base64,'+fs.readFileSync(path.join(dir,file),'base64');
-  }
-  return page;
- }catch{return {}}
+const artwork = require('./artwork.cjs');
+function cachedArt(game) {
+  return artwork.cachedArt(artDir(game), game);
 }
-async function artResolver(game,status,preview=false){
- const {repoSlug,branch,subpath}=parseGitHubRepo(game.repo,game.branch,game.subpath);
- if(!repoSlug||status.error)return cachedArt(game);
- const dir=artDir(game),token=loadSettings().githubToken;
- const base='https://raw.githubusercontent.com/'+repoSlug+'/'+[status.resolvedBranch||branch,...(subpath||'').split('/')].filter(Boolean).map(encodeURIComponent).join('/')+'/';
- const page={},meta={source:JSON.stringify([game.repo,game.branch,game.subpath]),version:status.remoteVersion,page};
- async function probe(key,names){
-  for(const prefix of ['.launcher/',''])for(const name of names){
-   try{
-    const r=await request(base+prefix+name,token);
-    if(!key){
-     const json=await r.json();
-     for(const k of ['title','genre','heroSubtitle','seasonLabel','promoBadge','overview','executable'])
-       if(typeof json[k]==='string')page[k]=json[k];
-     if(Array.isArray(json.achievements))page.achievements=json.achievements.filter(a=>a&&typeof a.title==='string');
-    }else{
-     const bytes=Buffer.from(await r.arrayBuffer());
-     if(require('electron').nativeImage.createFromBuffer(bytes).isEmpty())continue;
-     if(preview)page[key]='data:image/'+name.split('.').pop()+';base64,'+bytes.toString('base64');
-     else fs.writeFileSync(path.join(dir,meta[key]=name),bytes);
-    }
-    return;
-   }catch(e){if(e.statusCode!==404)throw e}
-  }
- }
- if(!preview)fs.mkdirSync(dir,{recursive:true});
- const names=k=>['png','webp','jpg'].map(ext=>'launcher-'+k+'.'+ext);
- await Promise.all([probe('coverImage',names('icon')),probe('heroImage',names('hero')),probe(null,['launcher.json'])]);
- if(!meta.heroImage)meta.heroImage=meta.coverImage;
- if(preview)return page;
- fs.writeFileSync(path.join(dir,'art-meta.json'),JSON.stringify(meta));
- return cachedArt(game);
+async function artResolver(game,status) {
+  const {repoSlug,branch,subpath}=parseGitHubRepo(game.repo,game.branch,game.subpath);
+  if(!repoSlug||status.error)return cachedArt(game);
+  const folder = game.artSubpath ?? subpath ?? '';
+  const parts = [status.resolvedBranch || branch,...folder.split('/')].filter(Boolean);
+  const base='https://raw.githubusercontent.com/'+repoSlug+'/'+parts.map(encodeURIComponent).join('/')+'/';
+  const token=loadSettings().githubToken;
+  return artwork.resolveArt(artDir(game), game, status.remoteVersion, name=>request(base+name,token));
 }
 handle('github:checkGame',async(_,game)=>{
  const status=await checkGame(game);

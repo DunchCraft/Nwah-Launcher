@@ -37,3 +37,24 @@ const target={assetName:'Slamway-Windows.zip'};
 const other={name:'WrongGame.zip'};
 assert.throws(()=>releaseAsset(target,{assets:[other]}));
 assert.equal(releaseAsset(target,{assets:[other,{name:target.assetName}]}).name,target.assetName);
+
+const {metadata,validateImage,cachedArt}=require('./artwork.cjs');
+const sample=require('./game-template/.launcher/launcher.json');
+assert.deepEqual(metadata(sample),sample);
+assert.throws(()=>metadata(null));
+assert.throws(()=>validateImage(Buffer.from('bad'),'launcher-hero.png'));
+const dir=fs.mkdtempSync(path.join(require('os').tmpdir(),'nwah-art-'));
+try {
+ const game={repo:'a/b',branch:'main'};
+ const source=JSON.stringify(['a/b','main',null]);
+ fs.writeFileSync(path.join(dir,'art-meta.json'),JSON.stringify({source,page:sample,coverImage:'launcher-icon.png',heroImage:'launcher-hero.png'}));
+ fs.writeFileSync(path.join(dir,'launcher-icon.png'),'bad');
+ assert.deepEqual(cachedArt(dir,game),sample);
+ assert.deepEqual(cachedArt(dir,{...game,branch:'other'}),{});
+ const {imageSize}=require('image-size');
+ for(const [name,width,height] of [['icon',640,360],['hero',1920,1080]]){
+   const data=fs.readFileSync('game-template/.launcher/launcher-'+name+'.png');
+   const dims=imageSize(data);
+   assert.deepEqual([dims.width,dims.height,dims.type],[width,height,'png']);
+ }
+} finally {fs.rmSync(dir,{recursive:true,force:true})}

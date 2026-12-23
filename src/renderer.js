@@ -2,6 +2,14 @@ function placeholder(game){
  const hue=[...game.title].reduce((n,c)=>n+c.charCodeAt(0),0)%360;
  return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540"><defs><radialGradient id="sky"><stop stop-color="hsl(${hue},75%,52%)"/><stop offset="1" stop-color="#101127"/></radialGradient></defs><path fill="url(#sky)" d="M0 0H960V540H0Z"/><circle cx="580" cy="230" r="116" fill="#def" opacity=".65"/><path fill="#171633" d="M0 410L270 160 465 377 705 200 960 400V540H0Z"/><path fill="#080c19" d="M0 240L440 480 960 252V540H0Z"/></svg>`);
 }
+const originals=new WeakMap();
+function applyPage(game, page) {
+  const original=originals.get(game);
+  if(!original)return;
+  for(const key of Object.keys(game))if(!(key in original))delete game[key];
+  Object.assign(game,original,page);
+  if(page?.coverImage && !page.heroImage)game.heroImage=page.coverImage;
+}
 const running=new Set();
 const api=window.launcherAPI;
 
@@ -91,6 +99,7 @@ function showToast(msg, isError = false) {
 function escapeHtml(str) {
   return String(str || '')
     .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 }
@@ -218,7 +227,7 @@ function renderHero() {
 
   // Hero Background Image
   const heroBg = document.getElementById('heroBg');
-  heroBg.style.backgroundImage = [game.heroImage,game.coverImage,placeholder(game)].filter(Boolean).map(x=>"url("+JSON.stringify(x)+")").join(",");
+  heroBg.style.backgroundImage = [...new Set([game.heroImage,game.coverImage,placeholder(game)])].filter(x=>typeof x==='string' && x.trim()).map(x=>"url("+JSON.stringify(x)+")").join(",");
 
   // Top-right GitHub Repo chip & Local Files button
   const repoDot = document.getElementById('repoStatusDot');
@@ -385,7 +394,7 @@ async function refreshAllGames(showFeedback = false) {
     state.games.map(async (g) => {
       try {
         state.gameStatus[g.id] = await api.checkGame(g);
-        Object.assign(g,state.gameStatus[g.id].page);
+        applyPage(g,state.gameStatus[g.id].page);
       } catch (err) {
         state.gameStatus[g.id] = {
           installed: false,
@@ -540,7 +549,12 @@ async function syncRoster(feedback=true){
     const loaded=await api.loadManifest();
     state.manifest=loaded;
     state.settings=loaded.settings;
-    state.games=loaded.games;
+    state.games=loaded.games.map(({cachedPage,...original})=>{
+      const game={...original};
+      originals.set(game,original);
+      applyPage(game,cachedPage);
+      return game;
+    });
     state.gameStatus=Object.create(null);
     state.selectedGameId=getSelectedGame().id;
     renderTopbar();
@@ -555,7 +569,7 @@ async function syncRoster(feedback=true){
 window.addEventListener('DOMContentLoaded', init);
 
 document.addEventListener('error',e=>{
- if(e.target.matches?.('.game-card-img')&&!e.target.src.startsWith('data:')) e.target.src=placeholder({title:e.target.alt});
+ if(e.target.matches?.('.game-card-img')&&!e.target.dataset.fallback) {e.target.dataset.fallback='true';e.target.src=placeholder({title:e.target.alt});}
 },true);
 
 api.running?.((id,on)=>{if(on)running.add(id);else running.delete(id);renderHero();renderSidebarCards()});

@@ -1,0 +1,16 @@
+{
+  "title": "Orbit Rally",
+  "genre": "Arcade Racing",
+  "heroSubtitle": "ARCADE RACING • NWAH COLLECTIVE SELECTION",
+  "seasonLabel": "Windows 64-bit",
+  "promoBadge": "Time Trial • Circuit Race",
+  "executable": "OrbitRally.exe",
+  "overview": "Race through orbital stations and beat your best lap time.",
+  "achievements": [
+    {
+      "title": "First Lap",
+      "desc": "Complete one lap.",
+      "unlocked": false
+    }
+  ]
+}
