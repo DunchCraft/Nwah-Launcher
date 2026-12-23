@@ -19,6 +19,18 @@
       "promoBadge": "Race • Road Rage",
       "overview": "Race five rivals over three laps or switch to Road Rage and take down as many rivals as you can before your fifth crash. Press M or RB in the menu to switch modes.",
       "estimatedSize": "272 MB"
+    },
+    {
+      "id": "anthro-brawl",
+      "title": "Anthro Brawl",
+      "genre": "Platform Fighter",
+      "repo": "treybug2001-bit/Anthro-Brawl",
+      "delivery": "github-release",
+      "launchType": "auto",
+      "executable": "AnthroBrawl.exe",
+      "branch": "main",
+      "assetName": "AnthroBrawl-Windows.zip",
+      "assetKeyword": "AnthroBrawl-Windows.zip"
     }
   ]
 }
