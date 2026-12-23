@@ -1,6 +1,6 @@
 {
   "name": "nwah-launcher",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Nwah Launcher desktop game launcher with decentralized per-game GitHub auto-updates.",
   "main": "main.js",
   "scripts": {

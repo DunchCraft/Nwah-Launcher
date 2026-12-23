@@ -8,4 +8,4 @@ assert.equal(installed.nwahOwner, pkg.build.publish[0].owner);
 assert.equal(installed.nwahOwner, process.env.GITHUB_REPOSITORY_OWNER || pkg.nwahOwner);
 
 assert.ok(extractFile('dist/win-unpacked/resources/app.asar', 'artwork.cjs').length);
-assert.ok(extractFile('dist/win-unpacked/resources/app.asar', 'node_modules/image-size/package.json').length);
+assert.ok(extractFile('dist/win-unpacked/resources/app.asar', require('node:path').join('node_modules','image-size','package.json')).length);
