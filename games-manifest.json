@@ -43,6 +43,18 @@
       "branch": "main",
       "assetName": "Aetherfall-Windows.zip",
       "assetKeyword": "Aetherfall-Windows.zip"
+    },
+    {
+      "id": "dunch-spire",
+      "title": "Dunch Spire",
+      "genre": "Co-op Deckbuilder",
+      "repo": "DunchCraft/Dunch-Spire",
+      "delivery": "github-release",
+      "launchType": "auto",
+      "executable": "DunchSpire.exe",
+      "branch": "main",
+      "assetName": "DunchSpire-Windows.zip",
+      "assetKeyword": "DunchSpire-Windows.zip"
     }
   ]
 }
