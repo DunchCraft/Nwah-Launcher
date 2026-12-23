@@ -948,3 +948,6 @@ body {
 #result{max-height:110px;overflow:auto;overflow-wrap:anywhere} .modal-body{overflow:auto} .modal-body input[type=checkbox]{width:auto}
 
 #upgrade{color:#34d399;box-shadow:0 0 16px #34d39944}.modal-actions,.modal-actions>div{flex-wrap:wrap} .modal-actions{gap:8px}
+
+.modal-actions label{display:flex;align-items:center;gap:6px;color:#cbd5e1;font-size:13px}
+.modal-actions input[type=checkbox]{accent-color:#2dd4bf}

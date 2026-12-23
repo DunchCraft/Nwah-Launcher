@@ -2,11 +2,8 @@ function placeholder(game){
  const hue=[...game.title].reduce((n,c)=>n+c.charCodeAt(0),0)%360;
  return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540"><defs><radialGradient id="sky"><stop stop-color="hsl(${hue},75%,52%)"/><stop offset="1" stop-color="#101127"/></radialGradient></defs><path fill="url(#sky)" d="M0 0H960V540H0Z"/><circle cx="580" cy="230" r="116" fill="#def" opacity=".65"/><path fill="#171633" d="M0 410L270 160 465 377 705 200 960 400V540H0Z"/><path fill="#080c19" d="M0 240L440 480 960 252V540H0Z"/></svg>`);
 }
-// Browser preview fallback if opened directly outside Electron
 const running=new Set();
-const api = window.launcherAPI || createBrowserFallbackAPI();
-
-const DEFAULT_GAME_IDS = new Set(['crypt-of-shadows', 'kinetic-strike', 'nexus-tactics']);
+const api=window.launcherAPI;
 
 const state = {
   manifest: null,
@@ -77,154 +74,6 @@ function parseGitHubRepo(rawRepo, fallbackBranch = 'main', explicitSubpath = '')
     branch,
     subpath: cleanExplicitSub || urlSubpath,
     entryHint
-  };
-}
-
-function createBrowserFallbackAPI() {
-  const LS_KEY = 'nwah_browser_settings';
-  const loadLS = () => {
-    try {
-      return JSON.parse(localStorage.getItem(LS_KEY) || '{}');
-    } catch (_) {
-      return {};
-    }
-  };
-  const saveLS = (partial) => {
-    const next = { ...loadLS(), ...partial };
-    localStorage.setItem(LS_KEY, JSON.stringify(next));
-    return next;
-  };
-
-  return {
-    isElectron: false,
-    minimize: () => {},
-    maximize: () => {},
-    close: () => {},
-    getSettings: async () => ({
-      username: 'NWAH_01',
-      installDir: 'Browser Sandbox Mode',
-      manifestUrl: '',
-      githubToken: '',
-      gameOverrides: {},
-      customGames: [],
-      installedSim: {},
-      ...loadLS()
-    }),
-    saveSettings: async (partial) => saveLS(partial),
-    pickDirectory: async () => null,
-    openExternal: async (url) => window.open(url, '_blank', 'noopener'),
-    loadManifest: async () => {
-      const settings = await api.getSettings();
-      let manifest = null;
-      if (settings.manifestUrl) {
-        try {
-          const r = await fetch(settings.manifestUrl);
-          if (r.ok) manifest = await r.json();
-        } catch (_) {}
-      }
-      if (!manifest) {
-        const r = await fetch('../games-manifest.json');
-        manifest = await r.json();
-      }
-      const overrides = settings.gameOverrides || {};
-      const games = (manifest.games || []).map((g) => ({ ...g, ...(overrides[g.id] || {}) }));
-      for (const c of settings.customGames || []) {
-        if (!games.some((g) => g.id === c.id)) games.push({ ...c, ...(overrides[c.id] || {}) });
-      }
-      return { ...manifest, games, settings };
-    },
-    checkGame: async (game) => {
-      const settings = await api.getSettings();
-      const installedVer = (settings.installedSim || {})[game.id] || null;
-      if (!game.repo) {
-        return {
-          installed: Boolean(installedVer),
-          installedVersion: installedVer,
-          remoteVersion: game.fallbackVersion || '1.0.0',
-          updateAvailable: Boolean(installedVer && installedVer !== (game.fallbackVersion || '1.0.0')),
-          sizeLabel: game.estimatedSize || '1.0 GB',
-          patchNotes: game.defaultPatchNotes || '',
-          isDemo: true
-        };
-      }
-      const parsed = parseGitHubRepo(game.repo, game.branch, game.subpath);
-      if (!parsed.repoSlug) {
-        return {
-          installed: false,
-          remoteVersion: 'INVALID URL',
-          updateAvailable: false,
-          sizeLabel: '--',
-          error: `Could not parse GitHub URL: ${game.repo}`
-        };
-      }
-      const headers = settings.githubToken ? { Authorization: `Bearer ${settings.githubToken}` } : {};
-      if (game.delivery === 'branch-zip' || parsed.subpath) {
-        const q = parsed.subpath
-          ? `https://api.github.com/repos/${parsed.repoSlug}/commits?sha=${encodeURIComponent(parsed.branch)}&path=${encodeURIComponent(parsed.subpath)}&per_page=1`
-          : `https://api.github.com/repos/${parsed.repoSlug}/commits/${encodeURIComponent(parsed.branch)}`;
-        const res = await fetch(q, { headers });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        const commitObj = Array.isArray(data) ? data[0] : data;
-        const sha = ((commitObj && commitObj.sha) || 'latest').slice(0, 7);
-        return {
-          installed: Boolean(installedVer),
-          installedVersion: installedVer,
-          remoteVersion: sha,
-          resolvedRepoSlug: parsed.repoSlug,
-          resolvedBranch: parsed.branch,
-          resolvedSubpath: parsed.subpath,
-          updateAvailable: Boolean(installedVer && installedVer !== sha),
-          sizeLabel: parsed.subpath ? `/${parsed.subpath.toUpperCase()}` : 'BRANCH ZIP',
-          patchNotes: `### Latest Commit (${sha})\n${(commitObj && commitObj.commit && commitObj.commit.message) || ''}`
-        };
-      }
-      const res = await fetch(`https://api.github.com/repos/${parsed.repoSlug}/releases?per_page=3`, { headers });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const releases = await res.json();
-      const latest = releases[0];
-      const tag = (latest && latest.tag_name) || 'main';
-      return {
-        installed: Boolean(installedVer),
-        installedVersion: installedVer,
-        remoteVersion: tag,
-        resolvedRepoSlug: parsed.repoSlug,
-        resolvedBranch: parsed.branch,
-        resolvedSubpath: parsed.subpath,
-        updateAvailable: Boolean(installedVer && installedVer !== tag),
-        sizeLabel: game.estimatedSize || 'ZIP',
-        patchNotes: releases.map((r) => `### ${r.name || r.tag_name}\n${r.body || ''}`).join('\n\n')
-      };
-    },
-    installOrUpdate: async (game, checkResult) => {
-      if (checkResult.error) throw new Error(checkResult.error);
-      const settings = await api.getSettings();
-      const installedSim = { ...(settings.installedSim || {}), [game.id]: checkResult.remoteVersion };
-      await api.saveSettings({ installedSim });
-      return { ok: true };
-    },
-    launchGame: async (game) => ({
-      ok: true,
-      mode: 'demo',
-      message: `Run inside Electron (START_LAUNCHER.bat / npm start) to launch ${game.title} locally!`
-    }),
-    openGameFolder: async () => {},
-    uninstallGame: async (gameId) => {
-      const settings = await api.getSettings();
-      const installedSim = { ...(settings.installedSim || {}) };
-      delete installedSim[gameId];
-      await api.saveSettings({ installedSim });
-      return { ok: true };
-    },
-    removeGameSlot: async (gameId) => {
-      const settings = await api.getSettings();
-      const customGames = (settings.customGames || []).filter((g) => g.id !== gameId);
-      const gameOverrides = { ...(settings.gameOverrides || {}) };
-      delete gameOverrides[gameId];
-      await api.saveSettings({ customGames, gameOverrides });
-      return { ok: true };
-    },
-    onDownloadProgress: () => () => {}
   };
 }
 
@@ -385,7 +234,7 @@ function renderHero() {
       repoChipText.textContent = formatGameRepoDisplay(game);
     }
   } else {
-    repoChipText.textContent = 'Demo Mode • Link GitHub Repo';
+    repoChipText.textContent = 'Offline';
   }
 
   const btnFolder = document.getElementById('btnOpenFolder');
@@ -404,7 +253,7 @@ function renderHero() {
   const completionText = dl
     ? `${dl.percent}% ${dl.stage.toUpperCase()}`
     : st.error
-      ? 'CHECK GITHUB SETTINGS'
+      ? 'SYNC FAILED'
       : st.updateAvailable
         ? `UPDATE ${st.remoteVersion} AVAILABLE`
         : st.installed
@@ -465,15 +314,13 @@ function renderHero() {
               ? `<button class="pill-btn" data-ext="${escapeHtml(folderUrl)}">OPEN GITHUB ${parsed.subpath ? 'SUBFOLDER' : 'REPO'}</button>
                  <button class="pill-btn" data-ext="${escapeHtml(baseRepoUrl + '/issues')}">REPORT ISSUE / FEEDBACK</button>
                  <button class="pill-btn" data-ext="${escapeHtml(baseRepoUrl + '/commits')}">VIEW COMMITS</button>`
-              : `<button class="pill-btn" id="btnDrawerLinkRepo">LINK GITHUB REPOSITORY</button>`
+              : ``
           }
         </div>
       `;
       drawerInner.querySelectorAll('[data-ext]').forEach((b) => {
         b.addEventListener('click', () => api.openExternal(b.dataset.ext));
       });
-      const linkBtn = document.getElementById('btnDrawerLinkRepo');
-      if (linkBtn) linkBtn.addEventListener('click', () => openSettingsModal('games'));
     }
   }
 
@@ -483,6 +330,12 @@ function renderHero() {
   const fillBar = document.getElementById('downloadFillBar');
   const subStatus = document.getElementById('actionSubStatus');
 
+  if(!state.gameStatus[game.id] && !dl){
+    btnAction.disabled=true;
+    btnLabel.textContent='CHECKING';
+    subStatus.textContent='CHECKING FOR UPDATES';
+    return;
+  }
   if(running.has(game.id)){
     btnAction.disabled=true;btnLabel.textContent='RUNNING';subStatus.textContent='GAME IN SESSION';return;
   }
@@ -507,12 +360,12 @@ function renderHero() {
 
     if (st.error && !st.installed) {
       btnAction.dataset.state = 'error';
-      btnLabel.textContent = 'FIX REPO';
-      subStatus.textContent = 'GITHUB 404 OR PRIVATE REPO • CLICK TO CONFIGURE';
+      btnLabel.textContent = 'RETRY';
+      subStatus.textContent = 'GITHUB UNAVAILABLE • RETRY SYNC';
     } else if (st.updateAvailable) {
       btnAction.dataset.state = 'update';
       btnLabel.textContent = 'UPDATE';
-      subStatus.textContent = `NEW COMMIT READY • ${st.installedVersion} → ${st.remoteVersion}`;
+      subStatus.textContent = `UPDATE READY • ${st.installedVersion} → ${st.remoteVersion}`;
     } else if (st.installed) {
       btnAction.dataset.state = 'launch';
       btnLabel.textContent = 'LAUNCH';
@@ -560,13 +413,11 @@ async function refreshAllGames(showFeedback = false) {
 async function handlePrimaryAction() {
   if(state.downloading[state.selectedGameId])return api.cancel(state.selectedGameId);
   const game = getSelectedGame();
-  if (!game) return;
-  const st = state.gameStatus[game.id] || {};
+  if (!game || !state.gameStatus[game.id]) return;
+  const st = state.gameStatus[game.id];
 
   if (st.error && !st.installed) {
-    openSettingsModal('games');
-    showToast(st.error, true);
-    return;
+    return syncRoster();
   }
 
   if (!st.installed || st.updateAvailable) {
@@ -601,170 +452,15 @@ async function handlePrimaryAction() {
 
 // ---------------- SETTINGS MODAL ----------------
 
-function populateEditGameSelect(targetId) {
-  const sel = document.getElementById('selectEditGame');
-  sel.innerHTML = '';
-  for (const g of state.games) {
-    const opt = document.createElement('option');
-    opt.value = g.id;
-    opt.textContent = `${g.title} (${formatGameRepoDisplay(g)})`;
-    sel.appendChild(opt);
-  }
-  sel.value = targetId || state.selectedGameId || (state.games[0] && state.games[0].id);
-  fillGameFormFromSelection();
-}
-
-function fillGameFormFromSelection() {
-  const id = document.getElementById('selectEditGame').value;
-  const g = state.games.find((x) => x.id === id);
-  if (!g) return;
-
-  const parsed = parseGitHubRepo(g.repo, g.branch, g.subpath);
-
-  document.getElementById('inpGameTitle').value = g.title || '';
-  document.getElementById('inpGameGenre').value = g.genre || '';
-  document.getElementById('inpGameRepo').value = parsed.repoSlug || g.repo || '';
-  document.getElementById('inpGameSubpath').value = parsed.subpath || '';
-  document.getElementById('inpGameDelivery').value =
-    (g.delivery || 'branch-zip');
-  document.getElementById('inpGameLaunchType').value = g.launchType || 'auto';
-  document.getElementById('inpGameExe').value =
-    g.launchType === 'web-url' ? (g.webUrl || '') : (g.executable || parsed.entryHint || '');
-  document.getElementById('inpGameBranch').value = parsed.branch || g.branch || 'main';
-  document.getElementById('inpGameCover').value = g.coverImage || '';
-
-  const btnRemove = document.getElementById('btnRemoveSlot');
-  btnRemove.classList.toggle('hidden', DEFAULT_GAME_IDS.has(g.id));
-}
-
-function autoParseRepoInputField() {
-  const raw = document.getElementById('inpGameRepo').value.trim();
-  if (!raw.includes('github.com/') && raw.split('/').filter(Boolean).length <= 2) return;
-
-  const currentBranch = document.getElementById('inpGameBranch').value.trim() || 'main';
-  const parsed = parseGitHubRepo(raw, currentBranch, '');
-  if (!parsed.repoSlug) return;
-
-  document.getElementById('inpGameRepo').value = parsed.repoSlug;
-  if (parsed.branch) {
-    document.getElementById('inpGameBranch').value = parsed.branch;
-  }
-  if (parsed.subpath) {
-    document.getElementById('inpGameSubpath').value = parsed.subpath;
-
-    const titleEl = document.getElementById('inpGameTitle');
-    if (!titleEl.value.trim() || titleEl.value.trim() === 'NEW FRIEND GAME') {
-      const folderLeaf = parsed.subpath.split('/').pop();
-      titleEl.value = folderLeaf.toUpperCase();
-    }
-  }
-  if (parsed.entryHint && !document.getElementById('inpGameExe').value.trim()) {
-    document.getElementById('inpGameExe').value = parsed.entryHint;
-  }
-}
-
-function openSettingsModal(defaultTab = 'games') {
+function openSettingsModal() {
   for(const id of ['minimize','isolate'])document.getElementById(id).checked=!!state.settings[id];
   document.getElementById('settingsModal').classList.remove('hidden');
-  switchModalTab(defaultTab);
-  populateEditGameSelect(state.selectedGameId);
-
+  const game=getSelectedGame();
+  byId('btnUninstallGame').textContent='UNINSTALL '+game.title.toUpperCase();
+  byId('btnUninstallGame').disabled=!state.gameStatus[game.id]?.installed||running.has(game.id)||!!state.downloading[game.id];
   document.getElementById('inpUsername').value = state.settings.username || 'NWAH_01';
   document.getElementById('inpInstallDir').value = state.settings.installDir || '';
-  document.getElementById('inpManifestUrl').value = state.settings.manifestUrl || '';
   document.getElementById('inpGithubToken').value = state.settings.githubToken || '';
-}
-
-function switchModalTab(tabName) {
-  document.querySelectorAll('.modal-tab').forEach((t) => {
-    t.classList.toggle('active', t.dataset.mtab === tabName);
-  });
-  document.getElementById('mtab-games').classList.toggle('hidden', tabName !== 'games');
-  document.getElementById('mtab-general').classList.toggle('hidden', tabName !== 'general');
-}
-
-function draft() {
-  // Run URL parser first in case user pasted a full github.com/.../tree/main/Slamway URL and clicked Save immediately
-  autoParseRepoInputField();
-
-  const id = document.getElementById('selectEditGame').value;
-  const launchType = document.getElementById('inpGameLaunchType').value;
-  const exeOrUrl = document.getElementById('inpGameExe').value.trim();
-  const cover = document.getElementById('inpGameCover').value.trim();
-  const rawRepo = document.getElementById('inpGameRepo').value.trim();
-  const rawBranch = document.getElementById('inpGameBranch').value.trim() || 'main';
-  const rawSubpath = document.getElementById('inpGameSubpath').value.trim();
-
-  const parsed = parseGitHubRepo(rawRepo, rawBranch, rawSubpath);
-
-  const patch = {
-    title: document.getElementById('inpGameTitle').value.trim().toUpperCase() || 'UNTITLED GAME',
-    genre: document.getElementById('inpGameGenre').value.trim().toUpperCase() || 'INDIE GAME',
-    repo: parsed.repoSlug || rawRepo,
-    subpath: parsed.subpath || '',
-    delivery: document.getElementById('inpGameDelivery').value,
-    launchType,
-    executable: launchType === 'web-url' ? '' : exeOrUrl,
-    webUrl: launchType === 'web-url' ? exeOrUrl : '',
-    branch: parsed.branch || rawBranch
-  };
-  if (cover) {
-    patch.coverImage = cover;
-    patch.heroImage = cover;
-  }
-  return {id,...patch};
-}
-async function saveCurrentGameConfig(){
-  const {id,...patch}=draft();
-
-  const overrides = { ...(state.settings.gameOverrides || {}), [id]: patch };
-  state.settings = await api.saveSettings({ gameOverrides: overrides });
-
-  const loaded = await api.loadManifest();
-  state.games = loaded.games;
-  state.selectedGameId = id;
-  await refreshAllGames(false);
-
-  const st = state.gameStatus[id];
-  document.getElementById('settingsModal').classList.add('hidden');
-
-  if (st && st.error) {
-    state.activeTab = 'patchnotes';
-    renderHero();
-    showToast(st.error, true);
-  } else {
-    showToast(`Synced ${patch.title} (${st ? st.remoteVersion : 'Ready'})!`);
-  }
-}
-
-async function addNewFriendGame() {
-  const newId = `game-${Date.now()}`;
-  const newGame = {
-    id: newId,
-    title: 'NEW FRIEND GAME',
-    genre: 'INDIE PROJECT',
-    heroSubtitle: 'NEW COLLECTIVE ENTRY • GITHUB SYNCED',
-    seasonLabel: 'COLLECTIVE BUILD',
-    promoBadge: 'GITHUB AUTO-SYNC ENABLED',
-    repo: '',
-    subpath: '',
-    branch: 'main',
-    delivery: 'branch-zip',
-    launchType: 'auto',
-    executable: '',
-    estimatedSize: 'BRANCH ZIP',
-    fallbackVersion: '0.1.0',
-    coverImage: '',
-    heroImage: '',
-    defaultPatchNotes: '### Initial Slot\n- Paste your friend\'s GitHub URL in Settings to sync.'
-  };
-  const customGames = [...(state.settings.customGames || []), newGame];
-  state.settings = await api.saveSettings({ customGames });
-  const loaded = await api.loadManifest();
-  state.games = loaded.games;
-  populateEditGameSelect(newId);
-  document.getElementById('inpGameRepo').focus();
-  showToast('New slot created — paste the GitHub URL and click Save & Sync!');
 }
 
 // ---------------- INITIALIZATION ----------------
@@ -774,10 +470,10 @@ async function init() {
   document.getElementById('winMax').addEventListener('click', () => api.maximize());
   document.getElementById('winClose').addEventListener('click', () => api.close());
 
-  document.getElementById('btnSyncAll').addEventListener('click', () => refreshAllGames(true));
-  document.getElementById('btnOpenSettings').addEventListener('click', () => openSettingsModal('games'));
-  document.getElementById('profileBadge').addEventListener('click', () => openSettingsModal('general'));
-  document.getElementById('btnRepoChip').addEventListener('click', () => openSettingsModal('games'));
+  document.getElementById('btnSyncAll').addEventListener('click', () => syncRoster());
+  document.getElementById('btnOpenSettings').addEventListener('click', openSettingsModal);
+  document.getElementById('profileBadge').addEventListener('click', openSettingsModal);
+  document.getElementById('btnRepoChip').addEventListener('click', () => api.openExternal('https://github.com/'+getSelectedGame().repo));
   document.getElementById('btnOpenFolder').addEventListener('click', () => {
     const g = getSelectedGame();
     if (g) api.openGameFolder(g.id);
@@ -794,36 +490,16 @@ async function init() {
   document.getElementById('btnCloseModal').addEventListener('click', () => {
     document.getElementById('settingsModal').classList.add('hidden');
   });
-  document.querySelectorAll('.modal-tab').forEach((btn) => {
-    btn.addEventListener('click', () => switchModalTab(btn.dataset.mtab));
-  });
-  document.getElementById('selectEditGame').addEventListener('change', fillGameFormFromSelection);
-  document.getElementById('inpGameRepo').addEventListener('change', autoParseRepoInputField);
-  document.getElementById('inpGameRepo').addEventListener('paste', () => {
-    setTimeout(autoParseRepoInputField, 20);
-  });
-  document.getElementById('btnSaveGameConfig').addEventListener('click', saveCurrentGameConfig);
-  document.getElementById('btnAddNewGame').addEventListener('click', addNewFriendGame);
-
-  document.getElementById('btnUninstallGame').addEventListener('click', async () => {
-    const id = document.getElementById('selectEditGame').value;
-    await api.uninstallGame(id);
-    await refreshAllGames(false);
-    showToast('Local game files uninstalled.');
-  });
-
-  document.getElementById('btnRemoveSlot').addEventListener('click', async () => {
-    const id = document.getElementById('selectEditGame').value;
-    if (DEFAULT_GAME_IDS.has(id)) return;
-    await api.removeGameSlot(id);
-    const loaded = await api.loadManifest();
-    state.games = loaded.games;
-    state.settings = loaded.settings;
-    state.selectedGameId = state.games[0] ? state.games[0].id : null;
-    await refreshAllGames(false);
-    populateEditGameSelect(state.selectedGameId);
-    showToast('Removed custom game slot.');
-  });
+  byId('btnUninstallGame').onclick=async()=>{
+    const game=getSelectedGame();
+    if(!confirm('Uninstall '+game.title+' and delete all local files, including saves?'))return;
+    try{
+      await api.uninstallGame(game.id);
+      byId('settingsModal').classList.add('hidden');
+      await refreshAllGames();
+      showToast('Local game files uninstalled.');
+    }catch(error){showToast(error.message,true)}
+  };
 
   document.getElementById('btnBrowseDir').addEventListener('click', async () => {
     const picked = await api.pickDirectory();
@@ -835,12 +511,8 @@ async function init() {
       minimize:document.getElementById('minimize').checked,isolate:document.getElementById('isolate').checked,
       username: document.getElementById('inpUsername').value.trim().toUpperCase() || 'NWAH_01',
       installDir: document.getElementById('inpInstallDir').value.trim(),
-      manifestUrl: document.getElementById('inpManifestUrl').value.trim(),
       githubToken: document.getElementById('inpGithubToken').value.trim()
     });
-    const loaded = await api.loadManifest();
-    state.manifest = loaded;
-    state.games = loaded.games;
     renderTopbar();
     await refreshAllGames(false);
     document.getElementById('settingsModal').classList.add('hidden');
@@ -857,16 +529,27 @@ async function init() {
     }
   });
 
-  const loaded = await api.loadManifest();
-  state.manifest = loaded;
-  state.games = loaded.games || [];
-  state.settings = loaded.settings || {};
-  state.selectedGameId = state.games[0] ? state.games[0].id : null;
+  await syncRoster(false);
+}
 
-  renderTopbar();
-  renderSidebarCards();
-  renderHero();
-  await refreshAllGames(false);
+async function syncRoster(feedback=true){
+  const button=byId('btnSyncAll');
+  if(button.disabled)return;
+  button.disabled=true;
+  try{
+    const loaded=await api.loadManifest();
+    state.manifest=loaded;
+    state.settings=loaded.settings;
+    state.games=loaded.games;
+    state.gameStatus=Object.create(null);
+    state.selectedGameId=getSelectedGame().id;
+    renderTopbar();
+    renderSidebarCards();
+    renderHero();
+    await refreshAllGames(feedback&&!loaded.offline);
+    if(loaded.offline)showToast('Using the saved library. Sync to try again.',true);
+  }catch(error){showToast(error.message,true)}
+  finally{button.disabled=false}
 }
 
 window.addEventListener('DOMContentLoaded', init);
@@ -879,19 +562,6 @@ api.running?.((id,on)=>{if(on)running.add(id);else running.delete(id);renderHero
 
 const byId=id=>document.getElementById(id);
 byId('logs').onclick=()=>api.logs();
-byId('copy').onclick=async()=>{await api.copy(draft());showToast('Manifest entry copied')};
-byId('preview').onclick=async()=>{
- const result=byId('result');
- result.textContent='Checking GitHub…';
- try{
-  const {entries,page,version}=await api.preview(draft());
-  result.textContent=[page.title,version,...entries].filter(Boolean).join(' • ');
-  for(const src of [page.coverImage,page.heroImage])if(src){
-    const img=new Image();img.width=135;img.src=src;result.append(img);
-  }
- }catch(e){result.textContent=e.message}
-};
-
 api.upgrade?.(value=>{
  const btn=byId('upgrade');
  btn.classList.remove('hidden');

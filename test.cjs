@@ -27,3 +27,13 @@ eval(s.slice(s.indexOf('const MIME_TYPES'),s.indexOf("ipcMain.on('window:minimiz
  assert.equal(r.headers.get('content-encoding'),'br');
  }finally{server.close();fs.rmSync(root,{recursive:true})}
 })();
+
+const {validateRoster,releaseAsset}=require('./roster.cjs');
+const roster=validateRoster(require('./games-manifest.json'));
+const first=roster.games[0];
+assert.throws(()=>validateRoster({games:[first,first]}));
+assert.throws(()=>validateRoster({games:[]}));
+const target={assetName:'Slamway-Windows.zip'};
+const other={name:'WrongGame.zip'};
+assert.throws(()=>releaseAsset(target,{assets:[other]}));
+assert.equal(releaseAsset(target,{assets:[other,{name:target.assetName}]}).name,target.assetName);

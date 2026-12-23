@@ -3,7 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('launcherAPI', {
   isElectron: true,
   upgrade:fn=>ipcRenderer.on('upgrade',(_,value)=>fn(value)),restart:()=>ipcRenderer.invoke('restart'),
-  preview:g=>ipcRenderer.invoke('preview',g),copy:g=>ipcRenderer.invoke('export',g),logs:()=>ipcRenderer.invoke('logs'),
+  logs:()=>ipcRenderer.invoke('logs'),
   running:fn=>ipcRenderer.on('running',(_,id,on)=>fn(id,on)),
   cancel:id=>ipcRenderer.invoke('cancel',id),
   minimize: () => ipcRenderer.send('window:minimize'),
@@ -21,7 +21,6 @@ contextBridge.exposeInMainWorld('launcherAPI', {
   launchGame: (game) => ipcRenderer.invoke('game:launch', game),
   openGameFolder: (gameId) => ipcRenderer.invoke('game:openFolder', gameId),
   uninstallGame: (gameId) => ipcRenderer.invoke('game:uninstall', gameId),
-  removeGameSlot: (gameId) => ipcRenderer.invoke('game:removeSlot', gameId),
 
   onDownloadProgress: (callback) => {
     const listener = (_, data) => callback(data);

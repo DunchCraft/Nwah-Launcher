@@ -1,12 +1,13 @@
 {
   "name": "nwah-launcher",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Nwah Launcher desktop game launcher with decentralized per-game GitHub auto-updates.",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
     "dist": "node icon.cjs && electron-builder --win nsis --x64 --publish never",
-    "test": "node --check main.js && node --check preload.js && node --check src/renderer.js && node test.cjs"
+    "test": "node --check main.js && node --check preload.js && node --check src/renderer.js && node test.cjs",
+    "import-game": "node import-game.cjs"
   },
   "build": {
     "appId": "gg.nwah.launcher",
@@ -15,6 +16,7 @@
       "main.js",
       "preload.js",
       "games-manifest.json",
+      "roster.cjs",
       "src/**/*"
     ],
     "win": {

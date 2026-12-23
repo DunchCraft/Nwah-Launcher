@@ -37,10 +37,7 @@ function getDefaultSettings() {
   return {
     username: 'NWAH_01',
     installDir: path.join(app.getPath('userData'), 'InstalledGames'),
-    manifestUrl: defaultManifest(),
-    githubToken: '',
-    gameOverrides: {},
-    customGames: []
+    githubToken: ''
   };
 }
 
@@ -564,48 +561,28 @@ handle('shell:openExternal', async (_, url) => {
   }
 });
 
+const {validateRoster,releaseAsset}=require('./roster.cjs');
 handle('manifest:load', async () => {
-  const settings = loadSettings();
-  let manifest = null;
-
-  if (settings.manifestUrl && settings.manifestUrl.trim()) {
+  const settings=loadSettings();
+  const cache=path.join(app.getPath('userData'),'roster.json');
+  const url=defaultManifest();
+  let manifest, offline=false;
+  try {
+    manifest=validateRoster(await fetchJson(url,null));
     try {
-      manifest = await fetchJson(settings.manifestUrl.trim(), null);
-      if(!Array.isArray(manifest?.games)||!manifest.games.length)manifest=null;
-    } catch (err) {
-      console.warn('Remote manifest fetch failed, falling back to local:', err.message);
-    }
+      fs.writeFileSync(cache+'.tmp',JSON.stringify({url,manifest}));
+      fs.renameSync(cache+'.tmp',cache);
+    } catch(error){log.warn(error.message)}
+  } catch(error) {
+    offline=true;
+    log.warn('Roster unavailable',error.message);
+    try {
+      const prior=JSON.parse(fs.readFileSync(cache));
+      if(prior.url===url)manifest=validateRoster(prior.manifest);
+    } catch {}
+    manifest ||= validateRoster(require('./games-manifest.json'));
   }
-
-  if (!manifest) {
-    const localPath = path.join(__dirname, 'games-manifest.json');
-    manifest = JSON.parse(fs.readFileSync(localPath, 'utf-8'));
-  }
-
-  const overrides = settings.gameOverrides || {};
-  const hiddenIds = new Set(settings.removedGameIds || []);
-
-  const mergedGames = (manifest.games || [])
-    .filter((g) => !hiddenIds.has(g.id))
-    .map((g) => ({
-      ...g,
-      ...(overrides[g.id] || {})
-    }));
-
-  for (const custom of settings.customGames || []) {
-    if (!hiddenIds.has(custom.id) && !mergedGames.some((g) => g.id === custom.id)) {
-      mergedGames.push({
-        ...custom,
-        ...(overrides[custom.id] || {})
-      });
-    }
-  }
-
-  return {
-    ...manifest,
-    games: mergedGames.map(g=>({...g,...cachedArt(g)})),
-    settings
-  };
+  return {...manifest,offline,settings,games:manifest.games.map(g=>({...g,...cachedArt(g)}))};
 });
 
 async function checkBranchCommitBuild(repoSlug, requestedBranch, subpath, settings, localMeta, game) {
@@ -771,30 +748,24 @@ async function checkGame(game){
       return await checkBranchCommitBuild(repoSlug, branch, subpath, settings, localMeta, game);
     }
 
-    // Otherwise check GitHub Releases first, and automatically fall back to Branch Zip if no Releases exist!
-    const releases = await fetchJson(
-      `https://api.github.com/repos/${repoSlug}/releases?per_page=5`,
-      settings.githubToken
-    );
-
-    if (!Array.isArray(releases) || releases.length === 0) {
+    const endpoint='https://api.github.com/repos/'+repoSlug+'/releases';
+    const releases=game.releaseTag
+      ? [await fetchJson(endpoint+'/tags/'+encodeURIComponent(game.releaseTag),settings.githubToken)]
+      : await fetchJson(endpoint+'?per_page=5',settings.githubToken);
+    if(!releases.length&&!game.assetName&&!game.releaseTag){
       return await checkBranchCommitBuild(repoSlug, branch, subpath, settings, localMeta, game);
     }
-
-    const latest = releases[0];
-    const keyword = (game.assetKeyword || '.zip').toLowerCase();
-    const asset = (latest.assets || []).find((a) => a.name.toLowerCase().includes(keyword))
-      || (latest.assets || []).find((a) => a.name.toLowerCase().endsWith('.zip'));
-
+    const latest=releases[0];
+    const asset=releaseAsset(game,latest);
     const downloadUrl = asset
       ? (settings.githubToken ? asset.url : asset.browser_download_url)
       : latest.zipball_url;
 
     const isApiAsset = Boolean(asset && settings.githubToken);
     const sizeLabel = asset && asset.size ? formatBytes(asset.size) : (game.estimatedSize || 'SOURCE ZIP');
-    const remoteVersion = latest.tag_name || latest.name || '1.0.0';
+    const remoteVersion = game.releaseTag ? asset.updated_at.slice(0,10) : latest.tag_name || latest.name || '1.0.0';
     const isInstalled = Boolean(localMeta && localMeta.version);
-    const updateAvailable = isInstalled && localMeta.version !== remoteVersion;
+    const updateAvailable = isInstalled && (localMeta.version !== remoteVersion || (game.releaseTag && localMeta.assetId !== asset.id));
 
     const combinedNotes = releases
       .slice(0, 3)
@@ -808,6 +779,7 @@ async function checkGame(game){
       resolvedRepoSlug: repoSlug,
       resolvedBranch: branch,
       resolvedSubpath: subpath,
+      assetId: asset?.id,
       releaseName: latest.name || latest.tag_name,
       updateAvailable,
       downloadUrl,
@@ -873,27 +845,11 @@ handle('game:installOrUpdate', async (_, { game, checkResult }) => {
     }
   };
 
-  if (checkResult.isDemo || !game.repo) {
-    fs.mkdirSync(gameDir, { recursive: true });
-    for (let pct = 4; pct <= 100; pct += 8) {
-      sendProgress({ stage: pct < 92 ? 'downloading' : 'extracting', percent: Math.min(100, pct) });
-      await new Promise((r) => setTimeout(r, 75));
-    }
-    const meta = {
-      id: game.id,
-      version: checkResult.remoteVersion || game.fallbackVersion || '1.0.0',
-      installedAt: new Date().toISOString(),
-      isDemoInstall: true
-    };
-    fs.writeFileSync(path.join(gameDir, 'installed.json'), JSON.stringify(meta, null, 2), 'utf-8');
-    return { ok: true, meta };
-  }
-
   if (checkResult.error) {
     throw new Error(checkResult.error);
   }
   if (!checkResult.downloadUrl) {
-    throw new Error('Could not resolve a download archive from GitHub. Click SYNC or verify the repository link in Settings.');
+    throw new Error('Could not resolve a download archive from GitHub. Click SYNC to retry.');
   }
 
   const parsed = parseGitHubRepo(game.repo, game.branch, game.subpath);
@@ -951,6 +907,7 @@ handle('game:installOrUpdate', async (_, { game, checkResult }) => {
       repo: parsed.repoSlug,
       subpath: targetSubpath || '',
       entryHint: parsed.entryHint || '',
+      assetId: checkResult.assetId,
       version: checkResult.remoteVersion,
       installedAt: new Date().toISOString(),
       isDemoInstall: false
@@ -1133,6 +1090,7 @@ handle('game:openFolder', async (_, gameId) => {
 });
 
 handle('game:uninstall', async (_, gameId) => {
+  if(running.has(gameId)||installs.has(gameId))throw Error('Game busy');
   const settings = loadSettings();
   const gameDir = getGameInstallDir(settings, gameId);
   if (fs.existsSync(gameDir)) {
@@ -1141,29 +1099,4 @@ handle('game:uninstall', async (_, gameId) => {
   return { ok: true };
 });
 
-handle('game:removeSlot', async (_, gameId) => {
-  const settings = loadSettings();
-  const gameDir = getGameInstallDir(settings, gameId);
-  if (fs.existsSync(gameDir)) {
-    fs.rmSync(gameDir, { recursive: true, force: true });
-  }
-  const customGames = (settings.customGames || []).filter((g) => g.id !== gameId);
-  const gameOverrides = { ...(settings.gameOverrides || {}) };
-  delete gameOverrides[gameId];
-
-  // Only add to removedGameIds if it was acustom slot removal or explicit removal
-  const nextSettings = saveSettings({ customGames, gameOverrides });
-  return { ok: true, settings: nextSettings };
-});
-
 handle('logs',()=>shell.showItemInFolder(log.transports.file.getFile().path));
-handle('export',(_,entry)=>require('electron').clipboard.writeText(JSON.stringify(entry,null,2)));
-handle('preview',async(_,game)=>{
- const status=await checkGame(game);
- if(status.error||!game.repo)throw Error(status.error||'Link a repository');
- const {repoSlug,subpath,branch}=parseGitHubRepo(game.repo,game.branch,game.subpath);
- const ref=status.resolvedBranch||branch;
- const tree=await fetchJson('https://api.github.com/repos/'+repoSlug+'/git/trees/'+encodeURIComponent(ref)+'?recursive=1',loadSettings().githubToken);
- const entries=tree.tree.map(e=>e.path).filter(p=>(!subpath||p.startsWith(subpath+'/'))&&/\.(exe|py|html)$|package\.json$/i.test(p)).slice(0,30);
- return {entries,page:await artResolver(game,status,true),version:status.remoteVersion};
-});

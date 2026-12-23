@@ -83,9 +83,9 @@
 
       <!-- Top-right quick repo & folder bar -->
       <div class="hero-top-actions">
-        <button id="btnRepoChip" class="repo-chip" title="Configure GitHub repository for this game">
+        <button id="btnRepoChip" class="repo-chip" title="View game on GitHub">
           <span id="repoStatusDot" class="repo-dot"></span>
-          <span id="repoChipText">Link GitHub Repo</span>
+          <span id="repoChipText">Checking GitHub</span>
         </button>
         <button id="btnOpenFolder" class="icon-chip hidden" title="Open local game folder">
           <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7">
@@ -98,10 +98,10 @@
       <!-- Lower Hero Content -->
       <div class="hero-content">
         <div class="hero-header-block">
-          <h2 id="heroTitle" class="hero-title">CRYPT OF SHADOWS</h2>
-          <p id="heroSubtitle" class="hero-subtitle">DARK ATMOSPHERIC DUNGEON RPG &bull; NWAH COLLECTIVE SELECTION</p>
+          <h2 id="heroTitle" class="hero-title"></h2>
+          <p id="heroSubtitle" class="hero-subtitle"></p>
           <div class="hero-divider"></div>
-          <p id="heroMetaLine" class="hero-meta">VERSION 1.4.2 &bull; SEASON OF THE HOLLOW &bull; 1.8 GB &bull; READY TO PLAY</p>
+          <p id="heroMetaLine" class="hero-meta"></p>
         </div>
 
         <!-- Expandable Drawer for Overview Details / Patch Notes / Achievements / Community -->
@@ -118,7 +118,7 @@
               <button class="subnav-tab" data-tab="achievements">ACHIEVEMENTS</button>
               <button class="subnav-tab" data-tab="community">COMMUNITY</button>
             </nav>
-            <div id="promoPill" class="promo-pill">EXPLORE THE DEPTHS &bull; EXPANSION NOW LIVE</div>
+            <div id="promoPill" class="promo-pill"></div>
           </div>
 
           <!-- Signature Chamfered Violet-Emerald Launch/Update Button -->
@@ -149,7 +149,7 @@
               <div id="downloadFillBar" class="download-fill-bar" style="width: 0%"></div>
               <span id="btnActionLabel" class="launch-label">LAUNCH</span>
             </button>
-            <div id="actionSubStatus" class="launch-substatus">READY TO PLAY &bull; VERSION 1.4.2</div>
+            <div id="actionSubStatus" class="launch-substatus"></div>
           </div>
         </div>
       </div>
@@ -159,92 +159,18 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden"></div>
 
-  <!-- Settings & Per-Game GitHub Configuration Modal -->
+  <!-- Launcher settings -->
   <div id="settingsModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-header">
         <div>
-          <h3>COLLECTIVE &amp; GITHUB SETTINGS</h3>
-          <p>Paste any GitHub repo or subfolder link (<code>github.com/owner/repo/tree/main/GameFolder</code>).</p>
+          <h3>LAUNCHER SETTINGS</h3>
+          <p>Games come from the shared Nwah library. Select Sync to check for new games.</p>
         </div>
         <button id="btnCloseModal" class="win-btn">&#10005;</button>
       </div>
 
-      <div class="modal-tabs">
-        <button class="modal-tab active" data-mtab="games">GAME REPOSITORIES</button>
-        <button class="modal-tab" data-mtab="general">LAUNCHER &amp; AUTH</button>
-      </div>
-
-      <!-- Tab 1: Per-Game GitHub Repo Configuration -->
-      <div id="mtab-games" class="modal-body">
-        <div class="form-row split-row">
-          <div class="field-group">
-            <label for="selectEditGame">Select Game to Configure</label>
-            <select id="selectEditGame"></select>
-          </div>
-          <div class="field-group align-end">
-            <button id="btnAddNewGame" type="button" class="pill-btn">+ ADD NEW GAME</button>
-          </div>
-        </div>
-
-        <div class="form-grid">
-          <div class="field-group">
-            <label for="inpGameTitle">Game Title</label>
-            <input id="inpGameTitle" type="text" placeholder="SLAMWAY" />
-          </div>
-          <div class="field-group">
-            <label for="inpGameGenre">Genre Tag</label>
-            <input id="inpGameGenre" type="text" placeholder="ARCADE RACER" />
-          </div>
-          <div class="field-group">
-            <label for="inpGameRepo">Friend's GitHub Repo (<code>owner/repo</code> or full URL)</label>
-            <input id="inpGameRepo" type="text" placeholder="shadowhaven123-arch/moogames or full GitHub URL" />
-          </div>
-          <div class="field-group">
-            <label for="inpGameSubpath">Subfolder in Repo (optional, auto-filled from URL)</label>
-            <input id="inpGameSubpath" type="text" placeholder="e.g. Slamway (leave blank if root)" />
-          </div>
-          <div class="field-group">
-            <label for="inpGameDelivery">GitHub Update Source</label>
-            <select id="inpGameDelivery">
-              <option value="branch-zip">Latest Branch Commit (auto-zipball)</option>
-              <option value="github-release">GitHub Releases (.zip build asset)</option>
-            </select>
-          </div>
-          <div class="field-group">
-            <label for="inpGameBranch">Branch Name</label>
-            <input id="inpGameBranch" type="text" placeholder="main" />
-          </div>
-          <div class="field-group">
-            <label for="inpGameLaunchType">Build Type</label>
-            <select id="inpGameLaunchType">
-              <option value="auto">Auto-Detect (.exe, HTML5 index.html, or .py)</option>
-              <option value="executable">Desktop Executable (.exe)</option>
-              <option value="local-web">Local HTML5 / Browser Build (index.html)</option>
-              <option value="web-url">Hosted Web Game URL</option>
-            </select>
-          </div>
-          <div class="field-group">
-            <label for="inpGameExe">Entry File (optional — leave blank to auto-detect)</label>
-            <input id="inpGameExe" type="text" placeholder="Auto-detect (.exe or index.html)" />
-          </div>
-          <div class="field-group full-span">
-            <label for="inpGameCover">Custom Cover / Hero Image URL (optional)</label>
-            <input id="inpGameCover" type="text" placeholder="./assets/nexus.jpg or https://..." />
-          </div>
-        </div>
-
-        <div class="modal-actions">
-          <div class="left-modal-btns">
-            <button class="pill-btn" id="preview">TEST &amp; PREVIEW REPO</button><button class="pill-btn" id="copy">EXPORT MANIFEST ENTRY</button><div id="result"></div><button id="btnUninstallGame" type="button" class="pill-btn danger-btn">UNINSTALL LOCAL FILES</button>
-            <button id="btnRemoveSlot" type="button" class="pill-btn danger-btn hidden">REMOVE SLOT</button>
-          </div>
-          <button id="btnSaveGameConfig" type="button" class="pill-btn accent-btn">SAVE &amp; SYNC GITHUB</button>
-        </div>
-      </div>
-
-      <!-- Tab 2: General Launcher Settings -->
-      <div id="mtab-general" class="modal-body hidden">
+      <div class="modal-body">
         <div class="form-grid single-col">
           <div class="field-group">
             <label for="inpUsername">Player Handle</label>
@@ -258,17 +184,13 @@
             </div>
           </div>
           <div class="field-group">
-            <label for="inpManifestUrl">Shared Remote Manifest URL (optional — syncs the game roster for all friends)</label>
-            <input id="inpManifestUrl" type="text" placeholder="https://raw.githubusercontent.com/your-org/collective-manifest/main/games-manifest.json" />
-          </div>
-          <div class="field-group">
             <label for="inpGithubToken">GitHub Personal Access Token (optional — required only for PRIVATE repos)</label>
             <input id="inpGithubToken" type="password" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" />
           </div>
         </div>
 
         <div class="modal-actions">
-          <span class="hint-text">Token &amp; paths are stored locally on your machine only.</span>
+          <button id="btnUninstallGame" class="pill-btn danger-btn">UNINSTALL</button>
           <label><input type="checkbox" id="minimize"> Minimize to tray on launch</label><label><input type="checkbox" id="isolate"> Web isolation (COOP/COEP)</label><button class="pill-btn" id="logs">OPEN LOGS</button><button id="btnSaveGeneral" type="button" class="pill-btn accent-btn">SAVE SETTINGS</button>
         </div>
       </div>
